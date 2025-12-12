@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Feedback Analysis Dashboard</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js, D3.js, and Flowbite -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/jasondavies/d3-cloud/build/d3.layout.cloud.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.2.0/flowbite.min.js"></script>
+    
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Custom Styles -->
+    <style>
+        /* Use the Inter font family */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        /* Custom gradient text */
+        .gradient-text {
+            background: linear-gradient(to right, #4f46e5, #c026d3);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Custom scrollbar for a cleaner look */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background-color: #94a3b8;
+            border-radius: 10px;
+            border: 2px solid #f1f5f9;
+        }
+        
+        /* Smooth transition for accordion icon */
+        .accordion-icon {
+            transition: transform 0.3s ease-in-out;
+        }
+        .rotate-180 {
+            transform: rotate(180deg);
+        }
+        
+        /* Disabled button style */
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background: #64748b;
+        }
+    </style>
+</head>
+<body class="bg-slate-100">
+
+    <div class="flex h-screen overflow-hidden">
+        <!-- Sidebar -->
+        <aside class="w-80 flex-shrink-0 bg-slate-800 text-white flex flex-col p-6 space-y-8">
+            <!-- Logo/Header -->
+            <div class="flex items-center gap-3">
+                <div class="p-2 bg-indigo-500 rounded-lg">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                </div>
+                <h1 class="text-xl font-bold">Feedback AI</h1>
+            </div>
+
+            <!-- Date Filters -->
+            <div class="space-y-4">
+                <h2 class="text-sm font-semibold text-slate-400 uppercase tracking-wider">Date Range</h2>
+                <div class="space-y-3">
+                    <input type="date" id="startDate" class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent" value="2024-01-01">
+                    <input type="date" id="endDate" class="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent" value="2024-12-31">
+                    <button onclick="refreshData()" class="w-full py-2 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-lg hover:from-indigo-600 hover:to-purple-700 transition-all duration-300 font-semibold shadow-md">
+                        Apply Filter
+                    </button>
+                </div>
+            </div>
+
+            <!-- Overview Cards -->
+            <div class="space-y-4">
+                 <h2 class="text-sm font-semibold text-slate-400 uppercase tracking-wider">Key Metrics</h2>
+                 <div class="bg-slate-700/50 p-4 rounded-lg flex items-center justify-between">
+                     <div>
+                         <p class="text-sm text-slate-300">Total Comments</p>
+                         <p class="text-2xl font-bold">2,847</p>
+                     </div>
+                     <div class="p-2 bg-indigo-500/20 rounded-lg"><svg class="w-5 h-5 text-indigo-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"></path></svg></div>
+                 </div>
+                 <div class="bg-slate-700/50 p-4 rounded-lg">
+                     <p class="text-sm text-slate-300 mb-2">Sentiment Overview</p>
+                     <div class="flex justify-between items-center text-sm">
+                         <span class="text-green-400 font-semibold">● 62% Pos</span>
+                         <span class="text-red-400 font-semibold">● 23% Neg</span>
+                         <span class="text-yellow-400 font-semibold">● 15% Neu</span>
+                     </div>
+                 </div>
+            </div>
+
+            <!-- Download Button -->
+            <div class="mt-auto">
+                <button onclick="downloadReport()" class="w-full flex items-center justify-center gap-2 py-3 bg-slate-700 text-slate-300 rounded-lg hover:bg-slate-600 hover:text-white transition-colors font-semibold">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    Download Report
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 p-8 overflow-y-auto">
+            <!-- Header -->
+            <header class="mb-8">
+                <h1 class="text-4xl font-extrabold text-slate-800">Dashboard</h1>
+                <p class="text-slate-500 mt-1">eConsultation Feedback Overview as of <span id="currentDate"></span></p>
+            </header>
+
+            <!-- Charts Section -->
+            <section class="grid grid-cols-1 xl:grid-cols-5 gap-8 mb-8">
+                <div class="xl:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <h2 class="text-xl font-bold text-slate-800 mb-4">Sentiment Distribution</h2>
+                    <div class="relative h-64"><canvas id="sentimentChart"></canvas></div>
+                </div>
+                <div class="xl:col-span-3 bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <h2 class="text-xl font-bold text-slate-800 mb-4">Feedback Trend Over Time</h2>
+                    <div class="relative h-72"><canvas id="trendChart"></canvas></div>
+                </div>
+            </section>
+            
+            <!-- Word Cloud & Summary Section -->
+            <section class="grid grid-cols-1 xl:grid-cols-2 gap-8 mb-8">
+                 <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-xl font-bold text-slate-800">Keywords Cloud</h2>
+                        <select id="sentimentFilter" onchange="updateWordCloud()" class="bg-slate-100 px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                            <option value="all">All</option>
+                            <option value="positive">Positive</option>
+                            <option value="negative">Negative</option>
+                            <option value="neutral">Neutral</option>
+                        </select>
+                    </div>
+                    <div id="wordCloud" class="flex justify-center items-center h-80 rounded-lg"></div>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <h2 class="text-xl font-bold text-slate-800 mb-4">AI-Generated Summaries</h2>
+                     <div class="space-y-3">
+                         <div class="border border-slate-200 rounded-lg">
+                             <button class="w-full p-4 text-left bg-slate-50 hover:bg-slate-100 rounded-lg flex items-center justify-between transition-colors" onclick="toggleAccordion('positive')">
+                                 <span class="font-semibold text-green-700">Key Positive Themes</span>
+                                 <svg class="w-5 h-5 text-slate-500 accordion-icon" id="icon-positive" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                             </button>
+                             <div id="content-positive" class="hidden p-4 bg-white rounded-b-lg text-slate-600"><ul class="space-y-2 list-disc list-inside"><li>Strong support for renewable energy incentives.</li><li>Appreciation for the consultation process.</li></ul></div>
+                         </div>
+                         <div class="border border-slate-200 rounded-lg">
+                             <button class="w-full p-4 text-left bg-slate-50 hover:bg-slate-100 rounded-lg flex items-center justify-between transition-colors" onclick="toggleAccordion('negative')">
+                                 <span class="font-semibold text-red-700">Key Concerns</span>
+                                 <svg class="w-5 h-5 text-slate-500 accordion-icon" id="icon-negative" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                             </button>
+                             <div id="content-negative" class="hidden p-4 bg-white rounded-b-lg text-slate-600"><ul class="space-y-2 list-disc list-inside"><li>Concerns about implementation costs for SMEs.</li><li>Timeline for compliance deemed too aggressive.</li></ul></div>
+                         </div>
+                         <div class="border border-slate-200 rounded-lg">
+                             <button class="w-full p-4 text-left bg-slate-50 hover:bg-slate-100 rounded-lg flex items-center justify-between transition-colors" onclick="toggleAccordion('neutral')">
+                                 <span class="font-semibold text-yellow-700">Suggestions & Questions</span>
+                                 <svg class="w-5 h-5 text-slate-500 accordion-icon" id="icon-neutral" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                             </button>
+                             <div id="content-neutral" class="hidden p-4 bg-white rounded-b-lg text-slate-600"><ul class="space-y-2 list-disc list-inside"><li>Request for more detailed implementation guidelines.</li><li>Questions about enforcement mechanisms.</li></ul></div>
+                         </div>
+                     </div>
+                </div>
+            </section>
+            
+            <!-- Comment Explorer Table -->
+            <section class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <h2 class="text-xl font-bold text-slate-800 mb-4">Comment Explorer</h2>
+                <div class="flex flex-col sm:flex-row gap-3 mb-6">
+                    <input type="text" id="searchInput" onkeyup="filterComments()" placeholder="Search comments by keyword..." class="flex-1 px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                    <select id="sentimentFilterComments" onchange="filterComments()" class="px-4 py-2 border bg-slate-100 border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                        <option value="">All Sentiments</option>
+                        <option value="positive">Positive</option>
+                        <option value="negative">Negative</option>
+                        <option value="neutral">Neutral</option>
+                    </select>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left text-slate-600">
+                        <thead class="text-xs text-slate-700 uppercase bg-slate-50">
+                            <tr>
+                                <th class="px-6 py-3">Date</th><th class="px-6 py-3">Comment</th><th class="px-6 py-3">Sentiment</th><th class="px-6 py-3">Keywords</th><th class="px-6 py-3">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="commentsTableBody"></tbody>
+                    </table>
+                </div>
+                <div class="flex items-center justify-between mt-6">
+                    <span id="paginationInfo" class="text-sm text-slate-700"></span>
+                    <div id="paginationContainer" class="flex gap-2"></div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal -->
+    <div id="commentModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-75 overflow-y-auto h-full w-full z-50 flex items-center justify-center">
+        <div class="relative mx-auto p-6 border w-11/12 md:w-3/4 lg:w-1/2 shadow-lg rounded-2xl bg-white">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-slate-900">Full Comment View</h3>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 transition-colors"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+            </div>
+            <div id="modalContent" class="mt-2 text-sm text-slate-700 space-y-3"></div>
+        </div>
+    </div>
+
+    <script>
+        // Sample data
+        const sampleComments = [
+            { date: '2024-03-15', text: 'Excellent initiative for environmental protection. The renewable energy targets are ambitious but achievable.', sentiment: 'positive', keywords: ['renewable', 'environment', 'targets'] },
+            { date: '2024-03-14', text: 'Concerned about the implementation costs for small businesses. Need more support mechanisms.', sentiment: 'negative', keywords: ['costs', 'business', 'support'] },
+            { date: '2024-03-13', text: 'The draft provides a good framework but needs more clarity on technical specifications.', sentiment: 'neutral', keywords: ['framework', 'clarity', 'technical'] },
+            { date: '2024-03-12', text: 'Strongly support the carbon reduction targets. This is what we need for future generations.', sentiment: 'positive', keywords: ['carbon', 'reduction', 'future'] },
+            { date: '2024-03-11', text: 'Timeline is too aggressive. Industries need more time to adapt to these changes.', sentiment: 'negative', keywords: ['timeline', 'industries', 'adapt'] },
+            { date: '2024-03-10', text: 'Great to see comprehensive stakeholder engagement. The consultation process has been thorough.', sentiment: 'positive', keywords: ['stakeholder', 'consultation', 'engagement'] },
+            { date: '2024-03-09', text: 'More details needed on monitoring and enforcement mechanisms.', sentiment: 'neutral', keywords: ['monitoring', 'enforcement', 'details'] },
+            { date: '2024-03-08', text: 'The penalties for violations are appropriate and will ensure compliance.', sentiment: 'positive', keywords: ['penalties', 'violations', 'compliance'] },
+            { date: '2024-03-07', text: 'Worried about job losses in traditional industries. Transition support is insufficient.', sentiment: 'negative', keywords: ['job losses', 'transition', 'support'] },
+            { date: '2024-03-06', text: 'Suggest a phased implementation approach to allow gradual adaptation.', sentiment: 'neutral', keywords: ['phased', 'implementation', 'adaptation'] }
+        ];
+
+        let filteredComments = [...sampleComments];
+        let currentPage = 1;
+        const rowsPerPage = 4;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('currentDate').textContent = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+            initCharts();
+            updateDisplay();
+            updateWordCloud();
+        });
+
+        function updateDisplay() {
+            renderTablePage();
+            renderPagination();
+        }
+
+        function initCharts() {
+            Chart.defaults.font.family = 'Inter';
+            Chart.defaults.color = '#64748b';
+
+            const sentimentCtx = document.getElementById('sentimentChart').getContext('2d');
+            new Chart(sentimentCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Positive', 'Negative', 'Neutral'],
+                    datasets: [{
+                        data: [62, 23, 15],
+                        backgroundColor: ['#22c55e', '#ef4444', '#f59e0b'],
+                        borderColor: '#ffffff',
+                        borderWidth: 4,
+                        hoverOffset: 8
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false, cutout: '70%',
+                    plugins: { 
+                        legend: { position: 'bottom', labels: { usePointStyle: true, pointStyle: 'circle' } },
+                        tooltip: { backgroundColor: '#1e293b', titleColor: '#ffffff', bodyColor: '#cbd5e1', padding: 10, cornerRadius: 6 }
+                    }
+                }
+            });
+
+            const trendCtx = document.getElementById('trendChart').getContext('2d');
+            new Chart(trendCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                    datasets: [
+                        { label: 'Positive', data: [45, 52, 58, 61, 59, 62], borderColor: '#22c55e', backgroundColor: 'rgba(34, 197, 94, 0.1)', tension: 0.4, fill: true, pointBackgroundColor: '#22c55e', pointBorderColor: '#fff', pointHoverRadius: 6 },
+                        { label: 'Negative', data: [35, 28, 25, 24, 25, 23], borderColor: '#ef4444', backgroundColor: 'rgba(239, 68, 68, 0.1)', tension: 0.4, fill: true, pointBackgroundColor: '#ef4444', pointBorderColor: '#fff', pointHoverRadius: 6 },
+                        { label: 'Neutral', data: [20, 20, 17, 15, 16, 15], borderColor: '#f59e0b', backgroundColor: 'rgba(245, 158, 11, 0.1)', tension: 0.4, fill: true, pointBackgroundColor: '#f59e0b', pointBorderColor: '#fff', pointHoverRadius: 6 }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { 
+                        legend: { position: 'top', align: 'end', labels: { usePointStyle: true, pointStyle: 'circle' } },
+                        tooltip: { backgroundColor: '#1e293b', titleColor: '#ffffff', bodyColor: '#cbd5e1', padding: 10, cornerRadius: 6, mode: 'index', intersect: false }
+                    },
+                    scales: { y: { beginAtZero: true, max: 100, grid: { color: 'rgba(0, 0, 0, 0.05)' } }, x: { grid: { display: false } } }
+                }
+            });
+        }
+
+        function generateWordCloud(words) {
+            const width = document.getElementById('wordCloud').offsetWidth;
+            const height = 320;
+            const colors = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#64748b'];
+            d3.select("#wordCloud").selectAll("*").remove();
+            if (words.length === 0) { document.getElementById('wordCloud').innerHTML = `<p class="text-slate-500">No keywords to display.</p>`; return; }
+            const svg = d3.select("#wordCloud").append("svg").attr("width", width).attr("height", height);
+            const layout = d3.layout.cloud().size([width, height]).words(words).padding(5).rotate(() => (Math.random() > 0.7 ? 90 : 0)).font("Inter").fontSize(d => d.size).on("end", draw);
+            layout.start();
+            function draw(words) {
+                svg.append("g").attr("transform", "translate(" + width / 2 + "," + height / 2 + ")").selectAll("text").data(words).enter().append("text").style("font-size", d => d.size + "px").style("font-family", "Inter").style("fill", (d, i) => colors[i % colors.length]).attr("text-anchor", "middle").attr("transform", d => "translate(" + [d.x, d.y] + ")rotate(" + d.rotate + ")").text(d => d.text);
+            }
+        }
+
+        function updateWordCloud() {
+            const filter = document.getElementById('sentimentFilter').value;
+            const comments = (filter === 'all') ? sampleComments : sampleComments.filter(c => c.sentiment === filter);
+            const wordFrequencies = {};
+            comments.forEach(comment => { comment.keywords.forEach(kw => { wordFrequencies[kw] = (wordFrequencies[kw] || 0) + 1; }); });
+            const wordsForCloud = Object.keys(wordFrequencies).map(key => ({ text: key, size: 15 + wordFrequencies[key] * 12 }));
+            generateWordCloud(wordsForCloud);
+        }
+
+        function renderTablePage() {
+            const tbody = document.getElementById('commentsTableBody');
+            tbody.innerHTML = '';
+            const start = (currentPage - 1) * rowsPerPage;
+            const end = start + rowsPerPage;
+            const paginatedItems = filteredComments.slice(start, end);
+            paginatedItems.forEach((comment) => {
+                const row = tbody.insertRow();
+                row.className = 'bg-white border-b hover:bg-slate-50 transition-colors';
+                row.setAttribute('data-comment', JSON.stringify(comment));
+                const sentimentStyles = {
+                    positive: 'bg-green-100 text-green-800',
+                    negative: 'bg-red-100 text-red-800',
+                    neutral: 'bg-yellow-100 text-yellow-800'
+                };
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap">${comment.date}</td>
+                    <td class="px-6 py-4"><div class="max-w-xs truncate" title="${comment.text}">${comment.text}</div></td>
+                    <td class="px-6 py-4"><span class="capitalize inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${sentimentStyles[comment.sentiment]}">${comment.sentiment}</span></td>
+                    <td class="px-6 py-4"><div class="flex flex-wrap gap-1">${comment.keywords.map(kw => `<span class="px-2 py-1 text-xs bg-slate-200 text-slate-800 rounded-full">${kw}</span>`).join('')}</div></td>
+                    <td class="px-6 py-4"><button onclick="openModalFromData(this)" class="text-indigo-600 hover:text-indigo-900 font-semibold">View</button></td>
+                `;
+            });
+        }
+
+        function renderPagination() {
+            const container = document.getElementById('paginationContainer');
+            const info = document.getElementById('paginationInfo');
+            container.innerHTML = '';
+            const totalItems = filteredComments.length;
+            const pageCount = Math.ceil(totalItems / rowsPerPage);
+            const startItem = totalItems > 0 ? (currentPage - 1) * rowsPerPage + 1 : 0;
+            const endItem = Math.min(currentPage * rowsPerPage, totalItems);
+            info.innerHTML = `Showing <span class="font-semibold">${startItem}</span> to <span class="font-semibold">${endItem}</span> of <span class="font-semibold">${totalItems}</span> results`;
+            if (pageCount <= 1) return;
+            const createButton = (text, page, disabled = false) => {
+                const btn = document.createElement('button');
+                btn.textContent = text;
+                btn.disabled = disabled;
+                btn.className = `px-3 py-1 text-sm rounded transition-colors ${page === currentPage ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white border border-slate-300 hover:bg-slate-100'}`;
+                btn.onclick = () => goToPage(page);
+                return btn;
+            };
+            container.appendChild(createButton('Prev', currentPage - 1, currentPage === 1));
+            for (let i = 1; i <= pageCount; i++) { container.appendChild(createButton(i, i)); }
+            container.appendChild(createButton('Next', currentPage + 1, currentPage === pageCount));
+        }
+
+        function goToPage(page) {
+            const pageCount = Math.ceil(filteredComments.length / rowsPerPage);
+            if (page < 1 || page > pageCount) return;
+            currentPage = page;
+            updateDisplay();
+        }
+
+        function filterComments() {
+            const searchText = document.getElementById('searchInput').value.toLowerCase();
+            const sentiment = document.getElementById('sentimentFilterComments').value;
+            filteredComments = sampleComments.filter(c => (!sentiment || c.sentiment === sentiment) && (c.text.toLowerCase().includes(searchText) || c.keywords.some(kw => kw.toLowerCase().includes(searchText))));
+            currentPage = 1;
+            updateDisplay();
+        }
+
+        function toggleAccordion(type) {
+            document.getElementById(`content-${type}`).classList.toggle('hidden');
+            document.getElementById(`icon-${type}`).classList.toggle('rotate-180');
+        }
+
+        function openModalFromData(buttonElement) {
+            const commentData = JSON.parse(buttonElement.closest('tr').dataset.comment);
+            const modal = document.getElementById('commentModal');
+            const modalContent = document.getElementById('modalContent');
+            const sentimentStyles = { positive: 'text-green-700', negative: 'text-red-700', neutral: 'text-yellow-700' };
+            modalContent.innerHTML = `<p><strong>Date:</strong> ${commentData.date}</p><p><strong>Sentiment:</strong> <span class="capitalize font-bold ${sentimentStyles[commentData.sentiment]}">${commentData.sentiment}</span></p><p><strong>Keywords:</strong> ${commentData.keywords.join(', ')}</p><hr class="my-4"><p class="leading-relaxed">${commentData.text}</p>`;
+            modal.classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('commentModal').classList.add('hidden');
+        }
+
+        function refreshData() {
+            alert('Data filter applied!');
+        }
+
+        function downloadReport() {
+            alert('Downloading summary report...');
+        }
+    </script>
+
+</body>
+</html>
